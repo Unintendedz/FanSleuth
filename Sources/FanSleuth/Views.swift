@@ -15,7 +15,10 @@ struct MenuContentView: View {
                 currentLoad
                 if let latest = monitor.events.first {
                     Divider()
-                    eventCard(latest, title: latest.manual ? "刚刚的分析" : "最近一次加速")
+                    eventCard(
+                        latest,
+                        title: L10n.text(latest.manual ? "Latest analysis" : "Latest fan acceleration")
+                    )
                 }
                 if monitor.events.count > 1 {
                     history
@@ -43,15 +46,17 @@ struct MenuContentView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("GPU \(metric(monitor.gpuPercent))")
-                    Text("热状态 \(monitor.thermalState)")
+                    Text(L10n.format("GPU %@", metric(monitor.gpuPercent)))
+                    Text(L10n.format("Thermal %@", L10n.thermalState(monitor.thermalState)))
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
 
             if monitor.fanRPMs.count > 1 {
-                Text(monitor.fanRPMs.enumerated().map { "风扇 \($0.offset + 1)：\(Int($0.element.rounded())) RPM" }.joined(separator: "   "))
+                Text(monitor.fanRPMs.enumerated().map {
+                    L10n.format("Fan %d: %d RPM", $0.offset + 1, Int($0.element.rounded()))
+                }.joined(separator: "   "))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -61,16 +66,16 @@ struct MenuContentView: View {
     private var currentLoad: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("当前最忙")
+                Text(L10n.text("Busiest now"))
                     .font(.headline)
                 Spacer()
-                Text("100% = 1 个 CPU 核心")
+                Text(L10n.text("100% = one CPU core"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
 
             if monitor.currentProcesses.isEmpty {
-                Text("正在建立负载基线…")
+                Text(L10n.text("Building load baseline…"))
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(Array(monitor.currentProcesses.prefix(5).enumerated()), id: \.offset) { _, process in
@@ -78,7 +83,7 @@ struct MenuContentView: View {
                         Image(systemName: process.gpuHint ? "display" : "cpu")
                             .frame(width: 18)
                             .foregroundStyle(process.gpuHint ? .purple : .secondary)
-                        Text(process.name)
+                        Text(L10n.processName(process.name))
                             .lineLimit(1)
                         Spacer()
                         Text("\(Int(process.cpuPercent.rounded()))%")
@@ -92,7 +97,7 @@ struct MenuContentView: View {
             Button {
                 monitor.analyzeNow()
             } label: {
-                Label("立即分析当前负载", systemImage: "scope")
+                Label(L10n.text("Analyze current load"), systemImage: "scope")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -109,19 +114,34 @@ struct MenuContentView: View {
                     .foregroundStyle(.secondary)
             }
             Text(event.manual
-                 ? "风扇 \(Int(event.currentRPM.rounded())) RPM · GPU \(metric(event.gpuPercent)) · 热状态 \(event.thermalState)"
-                 : "风扇 \(Int(event.baselineRPM.rounded())) → \(Int(event.currentRPM.rounded())) RPM · GPU \(metric(event.gpuPercent))")
+                 ? L10n.format(
+                    "Fan %d RPM · GPU %@ · Thermal %@",
+                    Int(event.currentRPM.rounded()),
+                    metric(event.gpuPercent),
+                    L10n.thermalState(event.thermalState)
+                 )
+                 : L10n.format(
+                    "Fan %d → %d RPM · GPU %@",
+                    Int(event.baselineRPM.rounded()),
+                    Int(event.currentRPM.rounded()),
+                    metric(event.gpuPercent)
+                 ))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             if event.causes.isEmpty {
-                Text("单一进程仍待锁定；本次整体 GPU、系统热状态与时间已保存。")
+                Text(L10n.text(
+                    "A single process is still unclear. Overall GPU load, thermal state, and event time were saved."
+                ))
                     .font(.callout)
             } else {
                 ForEach(Array(event.causes.prefix(3).enumerated()), id: \.offset) { index, cause in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
-                            Text(index == 0 ? "最可能：\(cause.name)" : "其次：\(cause.name)")
+                            Text(L10n.format(
+                                index == 0 ? "Most likely: %@" : "Also: %@",
+                                L10n.processName(cause.name)
+                            ))
                                 .fontWeight(index == 0 ? .semibold : .regular)
                                 .lineLimit(1)
                             Spacer()
@@ -144,10 +164,10 @@ struct MenuContentView: View {
     }
 
     private var history: some View {
-        DisclosureGroup("历史记录（\(monitor.events.count)）") {
+        DisclosureGroup(L10n.format("History (%d)", monitor.events.count)) {
             VStack(spacing: 10) {
                 ForEach(Array(monitor.events.dropFirst().prefix(5))) { event in
-                    eventCard(event, title: event.manual ? "手动分析" : "风扇加速")
+                    eventCard(event, title: L10n.text(event.manual ? "Manual analysis" : "Fan acceleration"))
                 }
             }
             .padding(.top, 8)
@@ -157,14 +177,14 @@ struct MenuContentView: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("触发灵敏度", selection: $monitor.sensitivity) {
+            Picker(L10n.text("Trigger sensitivity"), selection: $monitor.sensitivity) {
                 ForEach(Sensitivity.allCases) { value in
                     Text(value.title).tag(value)
                 }
             }
             .pickerStyle(.segmented)
 
-            Toggle("登录时自动启动", isOn: Binding(
+            Toggle(L10n.text("Launch at login"), isOn: Binding(
                 get: { monitor.launchAtLogin },
                 set: { monitor.setLaunchAtLogin($0) }
             ))
@@ -180,7 +200,7 @@ struct MenuContentView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 Spacer()
-                Button("退出") { NSApplication.shared.terminate(nil) }
+                Button(L10n.text("Quit")) { NSApplication.shared.terminate(nil) }
             }
 
             HStack(spacing: 4) {
@@ -193,12 +213,12 @@ struct MenuContentView: View {
     }
 
     private var rpmText: String {
-        guard let rpm = monitor.averageRPM else { return "等待风扇数据" }
+        guard let rpm = monitor.averageRPM else { return L10n.text("Waiting for fan data") }
         return "\(Int(rpm.rounded())) RPM"
     }
 
     private var sensorSubtitle: String {
-        monitor.sensorReady ? "风扇加速监测中" : "正在连接 SMC 传感器"
+        L10n.text(monitor.sensorReady ? "Watching for fan acceleration" : "Connecting to SMC sensors")
     }
 
     private var fanColor: Color {
@@ -213,15 +233,20 @@ struct MenuContentView: View {
     }
 
     private func causeEvidence(_ cause: RankedCause) -> String {
-        let base = "CPU 平均 \(Int(cause.averageCPU.rounded()))%，峰值 \(Int(cause.peakCPU.rounded()))%"
-        return cause.gpuRelated ? base + "，并检测到 GPU 相关进程" : base
+        L10n.format(
+            cause.gpuRelated
+                ? "CPU average %d%%, peak %d%%, with a GPU-related process detected"
+                : "CPU average %d%%, peak %d%%",
+            Int(cause.averageCPU.rounded()),
+            Int(cause.peakCPU.rounded())
+        )
     }
 
     private func confidenceText(_ confidence: CauseConfidence) -> String {
         switch confidence {
-        case .high: return "高置信"
-        case .medium: return "中置信"
-        case .low: return "线索"
+        case .high: return L10n.text("High confidence")
+        case .medium: return L10n.text("Medium confidence")
+        case .low: return L10n.text("Clue")
         }
     }
 
@@ -245,15 +270,15 @@ struct EventToastView: View {
                 .frame(width: 44, height: 44)
                 .background(.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 11))
             VStack(alignment: .leading, spacing: 6) {
-                Text(event.manual ? "当前负载分析" : "风扇正在加速")
+                Text(L10n.text(event.manual ? "Current load analysis" : "Fans are accelerating"))
                     .font(.headline)
                 Text(event.manual
-                     ? "风扇 \(Int(event.currentRPM.rounded())) RPM"
+                     ? L10n.format("Fan %d RPM", Int(event.currentRPM.rounded()))
                      : "\(Int(event.baselineRPM.rounded())) → \(Int(event.currentRPM.rounded())) RPM")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                 if let cause = event.primaryCause {
-                    Text("最可能：\(cause.name)")
+                    Text(L10n.format("Most likely: %@", L10n.processName(cause.name)))
                         .font(.title3.weight(.semibold))
                         .lineLimit(1)
                     Text(event.notificationBody)
@@ -261,9 +286,9 @@ struct EventToastView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 } else {
-                    Text("单一进程仍待锁定")
+                    Text(L10n.text("A single process is still unclear"))
                         .font(.title3.weight(.semibold))
-                    Text("打开菜单栏风扇查看已保存的系统证据。")
+                    Text(L10n.text("Open FanSleuth from the menu bar to view the saved system evidence."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

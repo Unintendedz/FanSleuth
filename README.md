@@ -1,97 +1,105 @@
-# FanSleuth（风扇侦探）
+# FanSleuth
 
-FanSleuth 是一款原生 macOS 菜单栏 App。它监测风扇转速，在转速快速上升时保存此前 20 秒的 CPU、GPU 与进程负载，并立即显示最可能的原因。
+[简体中文](README.zh-CN.md)
+
+FanSleuth is a native macOS menu bar app that identifies the workload behind a sudden fan-speed increase. It keeps a 20-second history of CPU, GPU, and process activity, then shows the most likely cause when the fans ramp up.
 
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black)
+![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-arm64-black)
 [![GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-## 功能
+## Features
 
-- 显示每组风扇的实时 RPM、GPU 利用率和系统热状态。
-- 将 Chrome、Arc 等 App 的辅助进程合并到所属 App。
-- 根据 20 秒证据窗口计算 CPU 平均值、峰值和 GPU 线索。
-- 风扇加速时显示桌面诊断卡片，并保存最近 30 次记录。
-- 提供灵敏、标准、安静三档阈值和手动分析。
-- 支持登录时自动启动。
+- Shows fan RPM, GPU utilization, and the system thermal state.
+- Groups helper processes under apps such as Chrome and Arc.
+- Ranks causes from average CPU, peak CPU, and GPU evidence.
+- Saves the latest 30 fan events and supports manual analysis.
+- Includes three sensitivity levels and launch at login.
+- Follows the macOS language setting with English and Simplified Chinese translations.
 
-标准档触发条件：20 秒内上升至少 700 RPM，并达到 2500 RPM。
+The Balanced setting triggers after a rise of at least 700 RPM within 20 seconds and a speed of 2500 RPM.
 
-## 安装发布版
+## Install
 
-发布版支持 Apple Silicon，要求 macOS 15 或更高版本。
+FanSleuth supports Apple Silicon Macs running macOS 15 or later.
 
-1. 打开 [Releases](https://github.com/Unintendedz/FanSleuth/releases/latest)，下载 `FanSleuth-v1.0.0-macos-arm64.zip`。
-2. 解压后将 `风扇侦探.app` 拖入“应用程序”。
-3. 右键点击 App，选择“打开”。
-4. 点击菜单栏里的风扇图标；需要常驻监测时，开启“登录时自动启动”。
+1. Open [Releases](https://github.com/Unintendedz/FanSleuth/releases/latest).
+2. Download `FanSleuth-v1.0.1-macos-arm64.zip`.
+3. Extract the archive and move `FanSleuth.app` to Applications.
+4. Right-click FanSleuth and choose Open for the first launch.
 
-发布版使用本地临时签名。macOS 若继续拦截，可进入“系统设置 → 隐私与安全性”，点击“仍要打开”。确认安装包来自本仓库 Releases 后，也可执行：
+The release uses an ad-hoc signature. If macOS keeps the app behind Gatekeeper, open System Settings → Privacy & Security and choose Open Anyway. You can also clear quarantine after confirming that the archive came from this repository:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/风扇侦探.app
-open /Applications/风扇侦探.app
+xattr -dr com.apple.quarantine /Applications/FanSleuth.app
+open /Applications/FanSleuth.app
 ```
 
-## 从源码构建
+## Build from source
 
-安装 Apple Command Line Tools：
+Install Apple Command Line Tools:
 
 ```sh
 xcode-select --install
 ```
 
-构建并启动：
+Build and launch:
 
 ```sh
 git clone https://github.com/Unintendedz/FanSleuth.git
 cd FanSleuth
 ./build-app.sh
-open .dist/风扇侦探.app
+open .dist/FanSleuth.app
 ```
 
-构建脚本会生成 Release 版本并进行本地临时签名。完整 Xcode 可以缺席。
+The build script creates a release binary and applies an ad-hoc signature. Apple Command Line Tools provide the required compiler.
 
-## 使用方法
+## Use
 
-FanSleuth 启动后常驻菜单栏：
+FanSleuth stays in the menu bar after launch:
 
-- 菜单栏数字表示两组风扇的平均 RPM。
-- “当前最忙”显示实时 CPU 排名；100% 代表占满一个 CPU 核心。
-- “立即分析当前负载”适合风扇已经处于高转速时使用。
-- 自动事件会列出最可能原因、置信度、CPU 平均值与峰值。
+- The menu bar number shows the average RPM across the fans.
+- Busiest now lists current CPU use; 100% equals one CPU core.
+- Analyze current load captures evidence when the fans already run fast.
+- Automatic events include the ranked cause, confidence, average CPU, and peak CPU.
 
-风扇具有热惯性。FanSleuth 会保留进程已经结束或降载前的证据，并把它计入本次归因。
+Fan speed reacts after heat builds up. The 20-second evidence window retains processes that finish or cool down before the fans reach full speed.
 
-## 数据与权限
+## Language
 
-FanSleuth 使用普通用户权限读取 Apple SMC 和 IOKit 数据。运行期间的监测数据留在本机，App 本身不发起网络请求。
+FanSleuth follows the macOS app language. English serves as the base language, and Simplified Chinese appears when macOS selects Chinese for the app. You can choose an app-specific language in System Settings → General → Language & Region → Applications.
 
-历史记录保存在：
+## Data and permissions
+
+FanSleuth reads Apple SMC and IOKit data with standard user permissions. Monitoring stays on your Mac, and the app uses local system APIs.
+
+Event history is stored at:
 
 ```text
 ~/Library/Application Support/FanSleuth/events.json
 ```
 
-GPU 百分比来自系统整体利用率。macOS 提供的普通权限接口缺少完整的进程级 GPU 账单，因此 FanSleuth 会结合 GPU Helper、Renderer、WindowServer 和同期 CPU 负载给出带置信度的推断。
+macOS exposes total GPU utilization through standard user APIs. FanSleuth combines that value with GPU Helper, Renderer, WindowServer, and CPU activity to produce a confidence-ranked estimate.
 
-## 验证
+## Verify
 
-运行核心行为检查：
+Run the core behavior and localization checks:
 
 ```sh
 swift run FanSleuthCoreChecks
+Tests/LocalizationCheck.sh
 ```
 
-检查覆盖风扇触发与重新武装、进程合并、20 秒归因窗口、GPU 线索、SMC 数值解码和首次默认灵敏度。
+The checks cover fan triggering and rearming, process grouping, the 20-second evidence window, GPU clues, SMC decoding, default sensitivity, English copy, Simplified Chinese copy, and packaged app resources.
 
-## 许可证
+## License
 
 Copyright © 2026 [Unintended](https://github.com/Unintendedz).
 
-本项目采用 [GNU General Public License v3.0 or later](LICENSE)，SPDX 标识为 `GPL-3.0-or-later`。
+FanSleuth uses the [GNU General Public License v3.0 or later](LICENSE), identified by `GPL-3.0-or-later`.
 
-商业使用和销售均受许可。你向他人分发 FanSleuth、修改版或二进制时，需要提供对应源码、保留 `Unintended` 的版权声明，并按 GPLv3 或更高版本授权。公司内部使用和内部修改可以保留在公司内部。
+Commercial use and sales are permitted. Distribution of FanSleuth, modified versions, or binaries requires the corresponding source, this copyright notice, and GPLv3-or-later terms. Internal company use and internal modifications may stay inside the company.
 
-## 第三方代码
+## Third-party code
 
-SMC 读取布局和调用流程参考 [MacThrottle](https://github.com/angristan/MacThrottle) 与 [Stats](https://github.com/exelban/stats)。两者的 MIT 许可文本收录在 `Packaging/ThirdPartyNotices.txt`，发布版也会将它们打包进 App。
+The SMC layout and read sequence draw from [MacThrottle](https://github.com/angristan/MacThrottle) and [Stats](https://github.com/exelban/stats). Their MIT notices are stored in `Packaging/ThirdPartyNotices.txt` and bundled with each release.

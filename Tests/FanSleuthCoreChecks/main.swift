@@ -36,12 +36,21 @@ let psOutput = """
   624 38.6 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
 99999 5.0 /bin/ps
 """
-let parsed = ProcessSnapshotParser.parse(psOutput)
+let parsed = ProcessSnapshotParser.parse(psOutput, locale: Locale(identifier: "en"))
 expect(parsed.map(\.name) == [
+    "auto_football (Python)",
+    "Google Chrome",
+    "WindowServer (display and animation)",
+], "English locales receive English system process names")
+let simplifiedChineseParsed = ProcessSnapshotParser.parse(
+    psOutput,
+    locale: Locale(identifier: "zh-Hans")
+)
+expect(simplifiedChineseParsed.map(\.name) == [
     "auto_football（Python）",
     "Google Chrome",
     "WindowServer（显示与动画）",
-], "helper processes group under the owning app")
+], "Simplified Chinese locales receive Chinese system process names")
 if parsed.count >= 2 {
     expect(abs(parsed[0].cpuPercent - 255.1) < 0.01, "project CPU remains intact")
     expect(abs(parsed[1].cpuPercent - 95.0) < 0.01, "app helper CPU is summed")

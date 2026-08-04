@@ -21,7 +21,7 @@ struct FanSleuthApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("风扇侦探预览", id: "preview") {
+        Window(L10n.text("FanSleuth Preview"), id: "preview") {
             MenuContentView(monitor: monitor)
         }
         .windowResizability(.contentSize)

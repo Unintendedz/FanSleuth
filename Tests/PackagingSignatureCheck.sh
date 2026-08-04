@@ -15,4 +15,4 @@ wrapper="$project_dir/Tests/Fixtures/codesign-with-finder-metadata.sh"
 
 "$test_build_script" >/dev/null
 /usr/bin/codesign --verify --deep --strict --verbose=2 \
-  "$project_dir/.dist/风扇侦探.app"
+  "$project_dir/.dist/FanSleuth.app"
