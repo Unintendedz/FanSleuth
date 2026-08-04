@@ -74,7 +74,7 @@ public struct ProcessLoad: Codable, Equatable, Sendable {
 }
 
 public enum ProcessSnapshotParser {
-    public static func parse(_ output: String) -> [ProcessLoad] {
+    public static func parse(_ output: String, locale: Locale = .current) -> [ProcessLoad] {
         struct Accumulator {
             var cpu = 0.0
             var gpuHint = false
@@ -89,7 +89,7 @@ public enum ProcessSnapshotParser {
 
             let command = String(fields[2])
             guard !isSamplerProcess(command) else { continue }
-            let name = displayName(for: command)
+            let name = displayName(for: command, locale: locale)
             var group = groups[name, default: Accumulator()]
             group.cpu += cpu
             group.gpuHint = group.gpuHint || indicatesGPUWork(command)
@@ -106,30 +106,33 @@ public enum ProcessSnapshotParser {
         }
     }
 
-    private static func displayName(for command: String) -> String {
+    private static func displayName(for command: String, locale: Locale) -> String {
+        let simplifiedChinese = usesSimplifiedChinese(locale)
         if command.contains("WindowServer") {
-            return "WindowServer（显示与动画）"
+            return simplifiedChinese ? "WindowServer（显示与动画）" : "WindowServer (display and animation)"
         }
         if command.contains("com.apple.Virtualization.VirtualMachine") {
-            return "虚拟机（Docker / VM）"
+            return simplifiedChinese ? "虚拟机（Docker / VM）" : "Virtual machine (Docker / VM)"
         }
 
         let spotlightNames = ["mds", "mdworker", "mdsync"]
         let executable = URL(fileURLWithPath: command).lastPathComponent
         if spotlightNames.contains(where: { executable.hasPrefix($0) }) {
-            return "Spotlight 索引"
+            return simplifiedChinese ? "Spotlight 索引" : "Spotlight indexing"
         }
         if ["bird", "cloudd", "fileproviderd"].contains(executable) {
-            return "iCloud 同步"
+            return simplifiedChinese ? "iCloud 同步" : "iCloud sync"
         }
         if executable.hasPrefix("backupd") {
-            return "Time Machine 备份"
+            return simplifiedChinese ? "Time Machine 备份" : "Time Machine backup"
         }
 
         if let range = command.range(of: "/.venv/bin/") {
             let projectPath = String(command[..<range.lowerBound])
             let project = URL(fileURLWithPath: projectPath).lastPathComponent
-            if !project.isEmpty { return "\(project)（Python）" }
+            if !project.isEmpty {
+                return simplifiedChinese ? "\(project)（Python）" : "\(project) (Python)"
+            }
         }
 
         if let range = command.range(of: ".app/") {
@@ -139,6 +142,11 @@ public enum ProcessSnapshotParser {
         }
 
         return executable.isEmpty ? command : executable
+    }
+
+    private static func usesSimplifiedChinese(_ locale: Locale) -> Bool {
+        let identifier = locale.identifier.replacingOccurrences(of: "_", with: "-").lowercased()
+        return identifier == "zh" || identifier.hasPrefix("zh-hans") || identifier.hasPrefix("zh-cn")
     }
 
     private static func indicatesGPUWork(_ command: String) -> Bool {

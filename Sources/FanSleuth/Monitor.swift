@@ -39,13 +39,26 @@ struct FanEvent: Identifiable, Codable, Equatable {
 
     var notificationBody: String {
         guard let cause = primaryCause else {
-            return "已保存最近 20 秒负载；点菜单栏风扇查看系统与进程证据。"
+            return L10n.text(
+                "The last 20 seconds of load were saved. Open FanSleuth from the menu bar to view system and process evidence."
+            )
         }
         let cpu = Int(cause.averageCPU.rounded())
+        let name = L10n.processName(cause.name)
         if cause.gpuRelated, let gpuPercent {
-            return "最可能是 \(cause.name)：CPU 平均 \(cpu)%，GPU \(Int(gpuPercent.rounded()))%。"
+            return L10n.format(
+                "Most likely %@: CPU average %d%%, GPU %d%%.",
+                name,
+                cpu,
+                Int(gpuPercent.rounded())
+            )
         }
-        return "最可能是 \(cause.name)：CPU 平均 \(cpu)%，峰值 \(Int(cause.peakCPU.rounded()))%。"
+        return L10n.format(
+            "Most likely %@: CPU average %d%%, peak %d%%.",
+            name,
+            cpu,
+            Int(cause.peakCPU.rounded())
+        )
     }
 }
 
@@ -58,9 +71,9 @@ enum Sensitivity: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sensitive: return "灵敏"
-        case .balanced: return "标准"
-        case .quiet: return "安静"
+        case .sensitive: return L10n.text("Sensitive")
+        case .balanced: return L10n.text("Balanced")
+        case .quiet: return L10n.text("Quiet")
         }
     }
 
@@ -77,9 +90,12 @@ enum Sensitivity: Int, CaseIterable, Identifiable {
 
     var thresholdDescription: String {
         switch self {
-        case .sensitive: return "灵敏模式：20 秒内上升 500 RPM，且达到 2300 RPM 时提示"
-        case .balanced: return "标准模式：20 秒内上升 700 RPM，且达到 2500 RPM 时提示"
-        case .quiet: return "安静模式：25 秒内上升 1000 RPM，且达到 3000 RPM 时提示"
+        case .sensitive:
+            return L10n.text("Sensitive: alert after a 500 RPM rise within 20 seconds and a speed of 2300 RPM")
+        case .balanced:
+            return L10n.text("Balanced: alert after a 700 RPM rise within 20 seconds and a speed of 2500 RPM")
+        case .quiet:
+            return L10n.text("Quiet: alert after a 1000 RPM rise within 25 seconds and a speed of 3000 RPM")
         }
     }
 }
@@ -87,7 +103,7 @@ enum Sensitivity: Int, CaseIterable, Identifiable {
 final class FanMonitor: ObservableObject {
     @Published private(set) var fanRPMs: [Double] = []
     @Published private(set) var gpuPercent: Double?
-    @Published private(set) var thermalState = "正常"
+    @Published private(set) var thermalState = "nominal"
     @Published private(set) var currentProcesses: [ProcessLoad] = []
     @Published private(set) var events: [FanEvent]
     @Published private(set) var sensorReady = false
@@ -151,10 +167,12 @@ final class FanMonitor: ObservableObject {
                     try await SMAppService.mainApp.unregister()
                 }
                 launchAtLogin = SMAppService.mainApp.status == .enabled
-                statusMessage = enabled ? "已加入登录启动项" : "已从登录启动项移除"
+                statusMessage = L10n.text(
+                    enabled ? "FanSleuth will launch at login" : "FanSleuth was removed from login items"
+                )
             } catch {
                 launchAtLogin = SMAppService.mainApp.status == .enabled
-                statusMessage = "登录启动设置待重试：\(error.localizedDescription)"
+                statusMessage = L10n.format("Try the login setting again: %@", error.localizedDescription)
             }
         }
     }
@@ -242,11 +260,11 @@ final class FanMonitor: ObservableObject {
 
     private static func thermalStateName(_ state: ProcessInfo.ThermalState) -> String {
         switch state {
-        case .nominal: return "正常"
-        case .fair: return "升温"
-        case .serious: return "高温"
-        case .critical: return "临界"
-        @unknown default: return "未知"
+        case .nominal: return "nominal"
+        case .fair: return "fair"
+        case .serious: return "serious"
+        case .critical: return "critical"
+        @unknown default: return "unknown"
         }
     }
 }
